@@ -43,6 +43,13 @@ the same change, or leave it out.
 that table, and a test asserts the two match in both directions. This is how
 the API documentation stays true.
 
+**A new assertion type is code, not schema.** A check's assertions are stored
+as one JSON string column, so a new type needs no migration: add the type to
+`src/types.ts`, a `case` in `evaluateAssertions` (`src/engine/assertions.ts`),
+and, if it reads the response body, extend `needsBody` so the runner fetches
+it. String operators (`is`, `isNot`, `contains`, `notContains`, `matches`) go
+through `evaluateStringAssertion`. Document it in `docs/guide/configuration.md`.
+
 **Use `example.com` in tests, fixtures, and docs.** CI fails on anything that
 looks like a real private hostname.
 
