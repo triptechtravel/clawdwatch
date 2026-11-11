@@ -9,6 +9,8 @@ import {
   timestamp,
   tone,
   uptimePercent,
+  parseMrkdwn,
+  sentSummary,
 } from './format';
 
 const NOW = Date.parse('2026-07-27T13:00:00.000Z');
@@ -142,5 +144,46 @@ describe('percentile', () => {
     const values = [3, 1, 2];
     percentile(values, 0.5);
     expect(values).toEqual([3, 1, 2]);
+  });
+});
+
+describe('parseMrkdwn', () => {
+  it('splits the styles clawdwatch emits', () => {
+    expect(parseMrkdwn('*API* is `500` _now_ <https://x.test|see>')).toEqual([
+      { text: 'API', style: 'bold' },
+      { text: ' is ' },
+      { text: '500', style: 'code' },
+      { text: ' ' },
+      { text: 'now', style: 'italic' },
+      { text: ' ' },
+      { text: 'see', style: 'link', href: 'https://x.test' },
+    ]);
+  });
+
+  it('leaves markup and unknown syntax as literal text', () => {
+    expect(parseMrkdwn('<script>x</script> ~strike~')).toEqual([
+      { text: '<script>x</script> ~strike~' },
+    ]);
+  });
+
+  it('only links http(s) URLs', () => {
+    expect(parseMrkdwn('<javascript:alert(1)|click>')).toEqual([
+      { text: '<javascript:alert(1)|click>' },
+    ]);
+  });
+});
+
+describe('sentSummary', () => {
+  it('uses the Slack header', () => {
+    const payload = { attachments: [{ blocks: [{ type: 'header', text: { type: 'plain_text', text: 'Recovered — 1 endpoint' } }] }] };
+    expect(sentSummary(payload, 'x')).toBe('Recovered — 1 endpoint');
+  });
+
+  it('describes a raw alert event', () => {
+    expect(sentSummary({ kind: 'opened', check: { name: 'API' } }, 'x')).toBe('opened — API');
+  });
+
+  it('falls back when the payload is unknown', () => {
+    expect(sentSummary(null, 'opened')).toBe('opened');
   });
 });

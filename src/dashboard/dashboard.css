@@ -372,3 +372,67 @@ td.num .weak { color: var(--muted); }
   .wrap { padding: 14px; }
   .summary { gap: 18px; padding: 14px; }
 }
+
+/* ── View tabs ──────────────────────────────────────────────── */
+
+.tabs { display: flex; gap: 2px; align-self: stretch; }
+.tabs a {
+  display: flex; align-items: center; padding: 0 12px;
+  color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* ── Sent log ───────────────────────────────────────────────── */
+
+.sentlist { display: flex; flex-direction: column; gap: 6px; }
+.sent {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r); overflow: hidden;
+}
+.sent.failed { border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
+.sent-head {
+  width: 100%; display: grid; grid-template-columns: 9px 128px 1fr auto;
+  align-items: center; gap: 14px; padding: 10px 14px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.sent-head:hover { background: var(--surface-2); }
+.sent-when { display: flex; flex-direction: column; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.sent-when small { font-size: 11px; color: var(--muted); }
+.sent-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sent-what b { font-weight: 600; overflow-wrap: anywhere; }
+.sent-where { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.mono { font-family: var(--mono); }
+.sent-body { padding: 12px 16px 16px 46px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.sent-error { margin: 0; color: var(--down); font-family: var(--mono); font-size: 12.5px; }
+.sent-json {
+  margin: 0; width: 100%; overflow: auto;
+  font: 12px/1.45 var(--mono); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--r); padding: 10px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.sent-json { max-height: 420px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 12.5px; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.more { margin-top: 12px; }
+
+/* A Slack message as Slack drew it: colour bar, header, mrkdwn sections. */
+.slack {
+  width: 100%; max-width: 640px; border-left: 4px solid;
+  border-radius: 4px; background: var(--surface-2); padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.slack-h { font-weight: 700; font-size: 15px; }
+.slack-s { white-space: pre-wrap; overflow-wrap: anywhere; }
+.slack-c { font-size: 12px; color: var(--muted); }
+.slack hr { border: 0; border-top: 1px solid var(--line-2); margin: 2px 0; width: 100%; }
+.slack code { font-family: var(--mono); font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--down); }
+.slack a { color: var(--accent); }
+
+@media (max-width: 640px) {
+  .sent-head { grid-template-columns: 9px 1fr auto; }
+  .sent-when { grid-column: 2; }
+  .sent-what { grid-column: 1 / -1; }
+  .sent-body { padding-left: 16px; }
+}

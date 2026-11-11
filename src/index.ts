@@ -57,6 +57,7 @@ export function createMonitor<TEnv>(options: ClawdWatchOptions<TEnv>): Monitor<T
       userAgent: defaults.userAgent,
       concurrency: defaults.concurrency,
       historyRetentionHours: defaults.historyRetentionHours,
+      deliveryRetentionHours: defaults.deliveryRetentionHours,
       baseUrl: options.baseUrl?.(env),
     });
 
@@ -78,6 +79,10 @@ export function createMonitor<TEnv>(options: ClawdWatchOptions<TEnv>): Monitor<T
               error: d.error ?? null,
               attempts: d.attempts,
               deliveredAt: at,
+              destination: d.destination ?? null,
+              payload: d.payload,
+              checkId: d.checkId ?? null,
+              incidentId: d.incidentId ?? null,
             }),
           ),
         )
@@ -134,6 +139,7 @@ export type {
   MaintenanceWindow,
   Notifier,
   NotifierContext,
+  NotifierMessage,
   ResponseTimeAssertion,
   SecretMap,
   StatusCodeAssertion,
@@ -145,6 +151,7 @@ export { ALERT_SCHEMA_VERSION } from './types';
 export { dispatch, type DeliveryReport } from './notify';
 export { slack, buildPayload, formatDuration } from './notify/slack';
 export { rpc, type RpcOptions, type AlertReceiver } from './notify/rpc';
+export { redactUrl } from './notify/redact';
 export {
   webhook,
   hmac,

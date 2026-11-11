@@ -420,14 +420,52 @@ export interface DeliveryRow {
   deliveredAt: string;
 }
 
+/** A delivery with what was sent and where — one row of the sent log. */
+export interface SentRow extends DeliveryRow {
+  id: number;
+  destination: string | null;
+  /** Parsed back from JSON; null for rows older than the sent log. */
+  payload: unknown;
+  checkId: string | null;
+  incidentId: string | null;
+}
+
+export interface DeliveryInsert extends DeliveryRow {
+  destination?: string | null;
+  payload?: unknown;
+  checkId?: string | null;
+  incidentId?: string | null;
+}
+
+/**
+ * Cap on a stored payload. Slack messages and alert events are a few KB; this
+ * only stops a pathological custom payload from bloating every row.
+ */
+export const MAX_PAYLOAD_CHARS = 32_000;
+
+function serialisePayload(payload: unknown): string | null {
+  if (payload === undefined) return null;
+  let json: string;
+  try {
+    json = JSON.stringify(payload);
+  } catch {
+    return JSON.stringify({ unserialisable: true });
+  }
+  if (json === undefined) return null;
+  return json.length > MAX_PAYLOAD_CHARS
+    ? JSON.stringify({ truncated: true, chars: json.length, head: json.slice(0, MAX_PAYLOAD_CHARS) })
+    : json;
+}
+
 export function insertDeliveryStatement(
   db: D1Database,
-  delivery: DeliveryRow,
+  delivery: DeliveryInsert,
 ): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO notifier_deliveries (notifier, event_kind, ok, error, attempts, delivered_at)
-       VALUES (?,?,?,?,?,?)`,
+      `INSERT INTO notifier_deliveries
+         (notifier, event_kind, ok, error, attempts, delivered_at, destination, payload, check_id, incident_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
     )
     .bind(
       delivery.notifier,
@@ -436,7 +474,88 @@ export function insertDeliveryStatement(
       delivery.error,
       delivery.attempts,
       delivery.deliveredAt,
+      delivery.destination ?? null,
+      serialisePayload(delivery.payload),
+      delivery.checkId ?? null,
+      delivery.incidentId ?? null,
     );
+}
+
+export interface SentQuery {
+  /** Return rows with an id below this (pagination cursor). */
+  before?: number;
+  notifier?: string;
+  checkId?: string;
+  /** Only failed deliveries. */
+  failed?: boolean;
+  limit?: number;
+}
+
+/** The sent log, newest first. */
+export async function listSent(db: D1Database, query: SentQuery = {}): Promise<SentRow[]> {
+  const where: string[] = [];
+  const binds: unknown[] = [];
+  if (query.before !== undefined) {
+    where.push('id < ?');
+    binds.push(query.before);
+  }
+  if (query.notifier) {
+    where.push('notifier = ?');
+    binds.push(query.notifier);
+  }
+  if (query.checkId) {
+    where.push('check_id = ?');
+    binds.push(query.checkId);
+  }
+  if (query.failed) where.push('ok = 0');
+
+  const limit = Math.min(Math.max(1, Math.floor(query.limit ?? 50)), 200);
+  const { results } = await db
+    .prepare(
+      `SELECT id, notifier, event_kind, ok, error, attempts, delivered_at,
+              destination, payload, check_id, incident_id
+       FROM notifier_deliveries
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY id DESC
+       LIMIT ${limit}`,
+    )
+    .bind(...binds)
+    .all<{
+      id: number;
+      notifier: string;
+      event_kind: string;
+      ok: number;
+      error: string | null;
+      attempts: number;
+      delivered_at: string;
+      destination: string | null;
+      payload: string | null;
+      check_id: string | null;
+      incident_id: string | null;
+    }>();
+
+  return (results ?? []).map((r) => ({
+    id: r.id,
+    notifier: r.notifier,
+    eventKind: r.event_kind,
+    ok: r.ok === 1,
+    error: r.error,
+    attempts: r.attempts,
+    deliveredAt: r.delivered_at,
+    destination: r.destination,
+    payload: parsePayload(r.payload),
+    checkId: r.check_id,
+    incidentId: r.incident_id,
+  }));
+}
+
+function parsePayload(raw: string | null): unknown {
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
 }
 
 /** Most recent delivery per notifier — what the dashboard panel shows. */

@@ -78,7 +78,62 @@ describe('dispatch', () => {
 
   it('reports a successful delivery', async () => {
     const reports = await dispatch([opened()], [spyNotifier('a')], ctx);
-    expect(reports).toEqual([{ notifier: 'a', kind: 'opened', ok: true, attempts: 1 }]);
+    expect(reports).toMatchObject([
+      { notifier: 'a', kind: 'opened', ok: true, attempts: 1, checkId: 'c1', incidentId: 'inc-1' },
+    ]);
+  });
+
+  it('logs the event itself when a notifier cannot describe its message', async () => {
+    const event = opened();
+    const [report] = await dispatch([event], [spyNotifier('a')], ctx);
+    expect(report.payload).toEqual(event);
+    expect(report.destination).toBeUndefined();
+  });
+
+  it('logs what describe() says was sent, and where', async () => {
+    const notifier: Notifier<unknown> = {
+      ...spyNotifier('a'),
+      describe: () => ({ destination: '#alerts', payload: { text: 'hi' } }),
+    };
+    const [report] = await dispatch([opened()], [notifier], ctx);
+    expect(report).toMatchObject({ destination: '#alerts', payload: { text: 'hi' } });
+  });
+
+  it('skips an event describe() says produces no message, without calling notify', async () => {
+    let called = false;
+    const notifier: Notifier<unknown> = {
+      name: 'quiet',
+      describe: () => null,
+      async notify() {
+        called = true;
+      },
+    };
+    expect(await dispatch([opened()], [notifier], ctx)).toEqual([]);
+    expect(called).toBe(false);
+  });
+
+  it('still delivers when describe() throws', async () => {
+    const spy = spyNotifier('a');
+    const notifier: Notifier<unknown> = {
+      ...spy,
+      describe: () => {
+        throw new Error('bug');
+      },
+    };
+    const [report] = await dispatch([opened()], [notifier], ctx);
+    expect(report.ok).toBe(true);
+  });
+
+  it('keeps the message on a failed delivery, so the log shows what did not arrive', async () => {
+    const notifier: Notifier<unknown> = {
+      name: 'down',
+      describe: () => ({ destination: '#alerts', payload: { text: 'hi' } }),
+      async notify() {
+        throw new Error('404');
+      },
+    };
+    const [report] = await dispatch([opened()], [notifier], { ...ctx }, { retryDelayMs: 0 });
+    expect(report).toMatchObject({ ok: false, destination: '#alerts', payload: { text: 'hi' } });
   });
 });
 

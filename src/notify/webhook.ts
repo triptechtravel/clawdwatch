@@ -8,6 +8,7 @@
  */
 
 import type { AlertEvent, Notifier, NotifierContext } from '../types';
+import { redactUrl } from './redact';
 
 export const SIGNATURE_HEADER = 'x-clawdwatch-signature';
 export const TIMESTAMP_HEADER = 'x-clawdwatch-timestamp';
@@ -60,6 +61,8 @@ export interface WebhookOptions {
   name?: string;
   /** Extra static headers (non-secret). */
   headers?: Record<string, string>;
+  /** How the sent log names the receiver. Defaults to the redacted URL. */
+  destination?: string;
   now?: () => number;
 }
 
@@ -134,6 +137,17 @@ export function webhook<TEnv = unknown>(options: WebhookOptions): Notifier<TEnv>
   return {
     name: options.name ?? 'webhook',
     on: options.on,
+    describe(event: AlertEvent, ctx: NotifierContext<TEnv>) {
+      let destination = options.destination;
+      if (!destination) {
+        try {
+          destination = redactUrl(ctx.resolve(options.url));
+        } catch {
+          destination = '(webhook URL not configured)';
+        }
+      }
+      return { destination, payload: event };
+    },
     async notify(event: AlertEvent, ctx: NotifierContext<TEnv>) {
       const url = ctx.resolve(options.url);
       const body = JSON.stringify(event);
@@ -159,7 +173,8 @@ export function webhook<TEnv = unknown>(options: WebhookOptions): Notifier<TEnv>
 
       const response = await fetch(url, { method: 'POST', headers, body });
       if (!response.ok) {
-        throw new Error(`Webhook ${url} returned ${response.status}`);
+        // The URL can carry its credential, and this message is stored and shown.
+        throw new Error(`Webhook ${redactUrl(url)} returned ${response.status}`);
       }
     },
   };

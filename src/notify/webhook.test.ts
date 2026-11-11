@@ -64,6 +64,20 @@ describe('payload', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('https://agent.test/real');
   });
 
+  it('keeps a secret URL out of its error message', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('no', { status: 500 }));
+    const error = await webhook({ url: 'https://inbox.test/hook/s3cr3t-path' })
+      .notify(opened(), ctx)
+      .catch((err: Error) => err);
+    expect(String(error)).toContain('inbox.test/…');
+    expect(String(error)).not.toContain('s3cr3t');
+  });
+
+  it('describes its message as the event, at the redacted host', () => {
+    const described = webhook({ url: 'https://inbox.test/hook/s3cr3t-path' }).describe!(opened(), ctx);
+    expect(described).toEqual({ destination: 'inbox.test/…', payload: opened() });
+  });
+
   it('throws on a non-2xx so a broken inbox is visible', async () => {
     fetchMock.mockResolvedValue(new Response('nope', { status: 500 }));
     await expect(

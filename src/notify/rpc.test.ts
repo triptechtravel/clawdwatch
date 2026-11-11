@@ -93,4 +93,13 @@ describe('rpc notifier', () => {
   it('defaults its name to rpc', () => {
     expect(rpc<{ X?: never }>({ binding: () => undefined }).name).toBe('rpc');
   });
+
+  it('describes its message as the event, at the named receiver', () => {
+    const notifier = rpc({ binding: () => undefined, name: 'thinkbot', destination: 'thinkbot AlertInbox' });
+    const event = { kind: 'summary' } as unknown as AlertEvent;
+    expect(notifier.describe!(event, { env: {}, resolve: (t) => t })).toEqual({
+      destination: 'thinkbot AlertInbox · alert()',
+      payload: event,
+    });
+  });
 });

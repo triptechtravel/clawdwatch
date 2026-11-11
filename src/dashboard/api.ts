@@ -56,6 +56,15 @@ export interface DeliveryRow {
   deliveredAt: string;
 }
 
+/** One row of the sent log: a message a notifier sent, or failed to. */
+export interface SentRow extends DeliveryRow {
+  id: number;
+  destination: string | null;
+  payload: unknown;
+  checkId: string | null;
+  incidentId: string | null;
+}
+
 export interface CheckDetail {
   id: string;
   name: string;
@@ -102,4 +111,11 @@ export const api = {
     get<{ incidents: IncidentRow[] }>(`/api/incidents?check_id=${encodeURIComponent(id)}&limit=5`),
   check: (id: string) => get<CheckDetail>(`/api/checks/${encodeURIComponent(id)}`),
   deliveries: () => get<{ deliveries: DeliveryRow[] }>('/api/deliveries'),
+  sent: (query: { before?: number; notifier?: string; failed?: boolean } = {}) => {
+    const params = new URLSearchParams({ limit: '50' });
+    if (query.before) params.set('before', String(query.before));
+    if (query.notifier) params.set('notifier', query.notifier);
+    if (query.failed) params.set('failed', 'true');
+    return get<{ sent: SentRow[]; next: number | null }>(`/api/deliveries/log?${params}`);
+  },
 };

@@ -10,6 +10,7 @@
  */
 
 import type { AlertEvent, CheckSummary, FailureDetail, Notifier, NotifierContext } from '../types';
+import { redactUrl } from './redact';
 
 const COLOR = {
   incident: '#E01E5A',
@@ -24,6 +25,12 @@ export interface SlackOptions {
   on?: AlertEvent['kind'][];
   /** Override the notifier name (useful when routing to several channels). */
   name?: string;
+  /**
+   * How the sent log names where this goes, e.g. `#alerts`. A webhook URL
+   * cannot tell you its channel, so without this the log shows the redacted
+   * webhook (team and hook ids, never the token).
+   */
+  destination?: string;
   /** Injected for tests. */
   now?: () => number;
 }
@@ -190,6 +197,19 @@ export function slack<TEnv = unknown>(options: SlackOptions): Notifier<TEnv> {
   return {
     name: options.name ?? 'slack',
     on: options.on,
+    describe(event: AlertEvent, ctx: NotifierContext<TEnv>) {
+      const payload = buildPayload(event);
+      if (!payload) return null;
+      let destination = options.destination;
+      if (!destination) {
+        try {
+          destination = `Slack ${redactUrl(ctx.resolve(options.webhook))}`;
+        } catch {
+          destination = 'Slack (webhook not configured)';
+        }
+      }
+      return { destination, payload };
+    },
     async notify(event: AlertEvent, ctx: NotifierContext<TEnv>) {
       const payload = buildPayload(event);
       if (!payload) return;

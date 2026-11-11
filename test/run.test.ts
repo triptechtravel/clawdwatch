@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { migrate, reset, check, countRows, rewindLastCheck } from './helpers';
-import { createMonitor } from '../src/index';
+import { createMonitor, slack } from '../src/index';
 import { upsertCheck } from '../src/engine/store/d1';
 import type { AlertEvent, Notifier } from '../src/types';
 
@@ -255,6 +255,96 @@ describe('notifier delivery is recorded', () => {
     expect(failed.results[0].ok).toBe(0);
     expect(failed.results[0].error).toContain('inbox unreachable');
     expect(failed.results[0].attempts).toBeGreaterThan(1);
+  });
+});
+
+describe('the sent log', () => {
+  const WEBHOOK = 'https://hooks.slack.com/services/T9/B9/sl4ck-t0ken';
+
+  function slackMonitor() {
+    return createMonitor<Env>({
+      d1: (e) => e.DB,
+      secrets: () => ({ ...SECRETS, SLACK_WEBHOOK_URL: WEBHOOK }),
+      baseUrl: () => 'https://mon.example.com',
+      notifiers: [slack({ webhook: '${SLACK_WEBHOOK_URL}' })],
+      defaults: { userAgent: 'clawdwatch-test' },
+    });
+  }
+
+  /** Checks answer 502; the Slack webhook answers `slackStatus`. */
+  function mockOutage(slackStatus: number) {
+    fetchStub.mockImplementation(async (url: string, init: RequestInit) => {
+      fetchCalls.push([String(url), init]);
+      if (String(url).startsWith('https://hooks.slack.com/')) {
+        return new Response('ok', { status: slackStatus });
+      }
+      return new Response('bad gateway', { status: 502 });
+    });
+  }
+
+  it('records the exact message Slack was sent, where, and for which check', async () => {
+    await upsertCheck(env.DB, check({ id: 'c1', failureThreshold: 1 }), SECRETS);
+    mockOutage(200);
+
+    const monitor = slackMonitor();
+    await monitor.runChecks(env);
+
+    const posted = fetchCalls.filter(([url]) => url === WEBHOOK);
+    expect(posted).toHaveLength(1);
+
+    const response = await monitor.fetch(
+      new Request('https://mon.example.com/api/deliveries/log'),
+      env,
+      {} as ExecutionContext,
+    );
+    const { sent } = (await response.json()) as {
+      sent: Array<{ notifier: string; ok: boolean; destination: string; payload: unknown; checkId: string; eventKind: string }>;
+    };
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      notifier: 'slack',
+      ok: true,
+      eventKind: 'opened',
+      checkId: 'c1',
+      destination: 'Slack hooks.slack.com/services/T9/B9/…',
+    });
+    // Byte-for-byte what went over the wire, not a reconstruction.
+    expect(sent[0].payload).toEqual(JSON.parse(String(posted[0][1].body)));
+    expect(JSON.stringify(sent)).not.toContain('sl4ck-t0ken');
+  });
+
+  it('keeps the undelivered message on a failed delivery', async () => {
+    await upsertCheck(env.DB, check({ id: 'c1', failureThreshold: 1 }), SECRETS);
+    mockOutage(404);
+
+    const monitor = slackMonitor();
+    await monitor.runChecks(env);
+
+    const response = await monitor.fetch(
+      new Request('https://mon.example.com/api/deliveries/log?failed=true'),
+      env,
+      {} as ExecutionContext,
+    );
+    const { sent } = (await response.json()) as {
+      sent: Array<{ ok: boolean; error: string; payload: { attachments: unknown[] } }>;
+    };
+    expect(sent).toHaveLength(1);
+    expect(sent[0].ok).toBe(false);
+    expect(sent[0].error).toContain('404');
+    expect(sent[0].payload.attachments).toHaveLength(1);
+  });
+
+  it('logs nothing for a summary Slack does not send', async () => {
+    await upsertCheck(env.DB, check({ id: 'c1', failureThreshold: 1 }), SECRETS);
+    mockOutage(200);
+    const monitor = slackMonitor();
+    await monitor.runChecks(env);
+
+    const rows = await env.DB.prepare(
+      "SELECT event_kind FROM notifier_deliveries WHERE event_kind = 'summary'",
+    ).all();
+    expect(rows.results).toHaveLength(0);
   });
 });
 

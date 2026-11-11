@@ -254,11 +254,33 @@ export interface NotifierContext<TEnv = unknown> {
   resolve: (template: string) => string;
 }
 
+/**
+ * Where a notifier would send an event and what it would say, for the sent
+ * log. Computed without sending.
+ */
+export interface NotifierMessage {
+  /**
+   * Where it goes, for a human: a channel, a host, a binding. Must never
+   * contain a secret — a webhook URL whose path is the credential is exactly
+   * that, so redact it.
+   */
+  destination: string;
+  /** The message as sent. JSON-serialisable; stored and shown verbatim. */
+  payload: unknown;
+}
+
 export interface Notifier<TEnv = unknown> {
   name: string;
   /** Event kinds this notifier wants. Defaults to all. */
   on?: AlertEventKind[];
   notify(event: AlertEvent, ctx: NotifierContext<TEnv>): Promise<void>;
+  /**
+   * Optional: what `notify` sends for this event and where, so the sent log
+   * can show it. Return null when `notify` sends nothing for the event; it is
+   * then left out of the log and the delivery record. Without `describe`, the
+   * log records the event itself with no destination.
+   */
+  describe?(event: AlertEvent, ctx: NotifierContext<TEnv>): NotifierMessage | null;
 }
 
 // ── Secrets ─────────────────────────────────────────────────────────────
@@ -287,6 +309,12 @@ export interface ClawdWatchDefaults {
   concurrency?: number;
   /** Hours of check_results retained. */
   historyRetentionHours?: number;
+  /**
+   * Hours of the sent log (notifier_deliveries) retained. Longer than result
+   * history by default: alerts are sparse, and "what did it tell us last
+   * week?" is the question the log exists to answer.
+   */
+  deliveryRetentionHours?: number;
   /**
    * Fleet-wide default for `CheckConfig.captureBodyOnFailure`. Set this once
    * to give every check diagnostic body capture; override per check to opt a
@@ -320,5 +348,6 @@ export const DEFAULTS = {
   userAgent: 'clawdwatch/3.0',
   concurrency: 6,
   historyRetentionHours: 48,
+  deliveryRetentionHours: 30 * 24,
   captureBodyOnFailure: false,
 };

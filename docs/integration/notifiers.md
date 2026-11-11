@@ -172,6 +172,23 @@ that is easy to forget to ask: *did the last alert actually arrive?* An alert
 path that fails silently is worse than no alerting, because you believe you are
 covered.
 
+## The sent log
+
+Every delivery also keeps the message as sent, where it went and which check
+and incident it was about, for 30 days (`deliveryRetentionHours`). The
+dashboard's **Sent** tab lists them, drawing Slack messages as Slack showed
+them, and `GET /api/deliveries/log` serves the same rows
+(`notifier`, `check_id`, `failed=true`, `limit`, `before=<next>`).
+
+Destinations never contain a secret: a webhook URL is reduced to its host (for
+Slack, the team and hook ids, never the token). Name them yourself with
+`destination`, e.g. `slack({ webhook, destination: '#alerts' })` or
+`rpc({ binding, destination: 'thinkbot AlertInbox' })`.
+
+The log is readable wherever the API is, and for agent notifiers it holds the
+full `AlertEvent`, including any `bodySnippet`. Mount the dashboard behind
+Access.
+
 ## Writing your own
 
 ```ts
@@ -207,3 +224,8 @@ export function pagerduty(routingKey: string): Notifier<Env> {
 Two rules: use `ctx.resolve` for anything that might be a `${SECRET}`, and
 throw when delivery fails. Swallowing the error is what makes a dead alert path
 invisible.
+
+Optionally add `describe(event, ctx)`, returning `{ destination, payload }`
+(what `notify` sends and where, computed without sending) or `null` when
+`notify` sends nothing for that event. Without it, the sent log records the
+event itself with no destination.

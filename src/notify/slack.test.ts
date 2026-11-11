@@ -214,3 +214,60 @@ describe('body snippet containment', () => {
     expect(text).toContain('Expected status 200, got 502');
   });
 });
+
+describe('describe (for the sent log)', () => {
+  const ctx = {
+    env: {},
+    resolve: (t: string) =>
+      t === '${SLACK_WEBHOOK_URL}' ? 'https://hooks.slack.com/services/T1/B2/tok3n' : t,
+  };
+
+  it('returns the exact Block Kit payload it posts, and a redacted destination', () => {
+    const notifier = slack({ webhook: '${SLACK_WEBHOOK_URL}' });
+    const event = {
+      schemaVersion: 1,
+      kind: 'recovered' as const,
+      at: '2026-11-12T00:00:00Z',
+      check: { id: 'c', name: 'API', url: 'https://x.test', tags: [], status: 'healthy' as const },
+      downtimeMs: 60_000,
+      incidentId: 'i',
+      links: {},
+    };
+    const described = notifier.describe!(event, ctx);
+    expect(described?.payload).toEqual(buildPayload(event));
+    expect(described?.destination).toBe('Slack hooks.slack.com/services/T1/B2/…');
+    expect(JSON.stringify(described)).not.toContain('tok3n');
+  });
+
+  it('uses a configured destination label', () => {
+    const notifier = slack({ webhook: '${SLACK_WEBHOOK_URL}', destination: '#alerts' });
+    const event = {
+      schemaVersion: 1,
+      kind: 'summary' as const,
+      at: 'now',
+      opened: [],
+      recovered: [],
+      stillDown: [],
+      allClear: true,
+      totalChecks: 3,
+      links: {},
+    };
+    expect(notifier.describe!(event, ctx)?.destination).toBe('#alerts');
+  });
+
+  it('describes a non-all-clear summary as no message', () => {
+    const notifier = slack({ webhook: '${SLACK_WEBHOOK_URL}' });
+    const event = {
+      schemaVersion: 1,
+      kind: 'summary' as const,
+      at: 'now',
+      opened: [],
+      recovered: [],
+      stillDown: [],
+      allClear: false,
+      totalChecks: 3,
+      links: {},
+    };
+    expect(notifier.describe!(event, ctx)).toBeNull();
+  });
+});

@@ -50,6 +50,12 @@ export interface RpcOptions<TEnv> {
   name?: string;
   /** Restrict which event kinds are sent. Defaults to all. */
   on?: AlertEventKind[];
+  /**
+   * How the sent log names the receiver, e.g. `thinkbot AlertInbox`. A
+   * binding does not know the service it points at, so this defaults to the
+   * notifier name.
+   */
+  destination?: string;
 }
 
 export function rpc<TEnv = unknown>(options: RpcOptions<TEnv>): Notifier<TEnv> {
@@ -58,6 +64,12 @@ export function rpc<TEnv = unknown>(options: RpcOptions<TEnv>): Notifier<TEnv> {
   return {
     name: options.name ?? 'rpc',
     on: options.on,
+    describe(event: AlertEvent) {
+      return {
+        destination: `${options.destination ?? options.name ?? 'rpc'} · ${method}()`,
+        payload: event,
+      };
+    },
     async notify(event: AlertEvent, ctx: NotifierContext<TEnv>) {
       const target = options.binding(ctx.env);
 

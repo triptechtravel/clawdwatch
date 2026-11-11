@@ -21,6 +21,7 @@ import {
   listChecks,
   listIncidents,
   latestDeliveries,
+  listSent,
   listResults,
   loadStates,
   upsertCheck,
@@ -322,6 +323,25 @@ export function createRoutes<TEnv>(config: RouteConfig<TEnv>): Hono<{ Bindings: 
   app.get('/api/deliveries', async (c) => {
     const deliveries = await latestDeliveries(db(envOf(c)));
     return c.json({ deliveries });
+  });
+
+  // The sent log: every alert each notifier sent (or failed to), with where it
+  // went and the message as sent. Newest first; page with ?before=<id>.
+  app.get('/api/deliveries/log', async (c) => {
+    const url = new URL(c.req.url);
+    const before = Number(url.searchParams.get('before'));
+    const asked = Number(url.searchParams.get('limit') ?? 50);
+    const limit = Number.isFinite(asked) ? Math.min(Math.max(1, Math.floor(asked)), 200) : 50;
+    const sent = await listSent(db(envOf(c)), {
+      before: Number.isInteger(before) && before > 0 ? before : undefined,
+      notifier: url.searchParams.get('notifier') ?? undefined,
+      checkId: url.searchParams.get('check_id') ?? undefined,
+      failed: url.searchParams.get('failed') === 'true',
+      limit,
+    });
+    // A full page may have more behind it; a short one is the end.
+    const next = sent.length === limit ? sent[sent.length - 1].id : null;
+    return c.json({ sent, next });
   });
 
   // ── Config round-trip ─────────────────────────────────────────────────

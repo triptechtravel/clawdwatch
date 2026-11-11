@@ -45,6 +45,8 @@ export interface RunOptions {
   userAgent: string;
   concurrency: number;
   historyRetentionHours: number;
+  /** Sent-log retention. Defaults to historyRetentionHours when omitted. */
+  deliveryRetentionHours?: number;
   baseUrl?: string;
   now?: () => number;
   makeId?: () => string;
@@ -220,7 +222,7 @@ export async function runMonitoringChecks(opts: RunOptions): Promise<RunReport> 
   });
   // Delivery rows are written only when an alert fires, so this table is
   // sparse but was never pruned at all — it grew for the life of the deploy.
-  await pruneDeliveries(opts.db, opts.historyRetentionHours).catch((err) => {
+  await pruneDeliveries(opts.db, opts.deliveryRetentionHours ?? opts.historyRetentionHours).catch((err) => {
     console.error('[clawdwatch] pruning notifier_deliveries failed:', err);
   });
 

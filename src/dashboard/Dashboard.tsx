@@ -13,6 +13,10 @@ import {
 } from './format';
 import { TickStrip } from './TickStrip';
 import { Drawer } from './Drawer';
+import { Sent } from './Sent';
+
+type View = 'checks' | 'sent';
+const viewFromHash = (): View => (window.location.hash === '#sent' ? 'sent' : 'checks');
 
 const REFRESH_MS = 60_000;
 const TONES = ['ok', 'warn', 'down'] as const;
@@ -31,6 +35,15 @@ export function Dashboard() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  // A hash, not a path: the API base is derived from the page path, and the
+  // host Worker only serves the dashboard at / and /dashboard.
+  const [view, setView] = useState<View>(viewFromHash);
+
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const liveRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -132,15 +145,32 @@ export function Dashboard() {
           <span className={`pulse ${verdictTone}`} style={{ color: `var(--${verdictTone})` }} aria-hidden="true" />
           clawdwatch
         </div>
+        <nav className="tabs" aria-label="Views">
+          <a href="#" aria-current={view === 'checks' ? 'page' : undefined}>
+            Checks
+          </a>
+          <a href="#sent" aria-current={view === 'sent' ? 'page' : undefined}>
+            Sent
+          </a>
+        </nav>
         <div className="spacer" />
-        <div className="lastrun">
-          updated <b>{generatedAt ? clockTime(generatedAt) : '—'}</b>
-        </div>
-        <button className="btn" type="button" onClick={() => void load()} disabled={loading}>
-          {loading ? 'Refreshing…' : 'Refresh'}
-        </button>
+        {view === 'checks' && (
+          <>
+            <div className="lastrun">
+              updated <b>{generatedAt ? clockTime(generatedAt) : '—'}</b>
+            </div>
+            <button className="btn" type="button" onClick={() => void load()} disabled={loading}>
+              {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </>
+        )}
       </div>
 
+      {view === 'sent' ? (
+        <div className="wrap">
+          <Sent checkNames={Object.fromEntries(rows.map((r) => [r.id, r.name]))} />
+        </div>
+      ) : (
       <div className="wrap">
         {error && <div className="error-banner">{error}</div>}
 
@@ -366,6 +396,7 @@ export function Dashboard() {
           </div>
         )}
       </div>
+      )}
 
       <div className="sr" aria-live="polite" ref={liveRef} />
       {tip && (

@@ -1,6 +1,6 @@
 {
   "name": "clawdwatch",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Synthetic monitoring for Cloudflare Workers \u2014 deterministic detection, pluggable alerting, and an embedded dashboard",
   "type": "module",
   "main": "dist/index.js",

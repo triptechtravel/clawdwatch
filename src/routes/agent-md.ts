@@ -109,6 +109,13 @@ export const ROUTES: RouteDoc[] = [
   },
   {
     method: 'GET',
+    path: '/api/deliveries/log',
+    summary:
+      'The sent log, newest first: each alert a notifier sent or failed to send, where it went and the message as sent. Query: notifier, check_id, failed=true, limit (max 200), before=<id> (use `next` from the previous page).',
+    auth: 'public',
+  },
+  {
+    method: 'GET',
     path: '/api/config',
     summary: 'Export every check as JSON, safe to commit (secrets stay as references).',
     auth: 'public',

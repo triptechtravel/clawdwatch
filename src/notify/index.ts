@@ -18,6 +18,18 @@ export interface DeliveryReport {
   ok: boolean;
   error?: string;
   attempts: number;
+  /** Where the notifier says it sent the event. Never a secret. */
+  destination?: string;
+  /** What was sent: the notifier's own payload, or else the event. */
+  payload: unknown;
+  checkId?: string;
+  incidentId?: string;
+}
+
+function subjectOf(event: AlertEvent): { checkId?: string; incidentId?: string } {
+  return event.kind === 'summary'
+    ? {}
+    : { checkId: event.check.id, incidentId: event.incidentId };
 }
 
 export interface DispatchOptions {
@@ -53,6 +65,19 @@ export async function dispatch<TEnv>(
       for (const event of events) {
         if (!wants(notifier as Notifier<never>, event.kind)) continue;
 
+        // Describing must never cost a delivery: a throw here falls back to
+        // logging the raw event.
+        let outbound: { destination?: string; payload: unknown } = { payload: event };
+        try {
+          const described = notifier.describe?.(event, ctx);
+          // Nothing goes out for this event (e.g. Slack's non-all-clear
+          // summary). Logging it would put a message nobody saw in the log.
+          if (described === null) continue;
+          if (described) outbound = described;
+        } catch (err) {
+          console.error(`[clawdwatch] notifier "${notifier.name}" describe failed:`, err);
+        }
+
         let attempts = 0;
         let lastError: unknown;
 
@@ -60,7 +85,14 @@ export async function dispatch<TEnv>(
           attempts++;
           try {
             await notifier.notify(event, ctx);
-            const report: DeliveryReport = { notifier: notifier.name, kind: event.kind, ok: true, attempts };
+            const report: DeliveryReport = {
+              notifier: notifier.name,
+              kind: event.kind,
+              ok: true,
+              attempts,
+              ...outbound,
+              ...subjectOf(event),
+            };
             reports.push(report);
             opts.onReport?.(report);
             lastError = undefined;
@@ -79,6 +111,8 @@ export async function dispatch<TEnv>(
             ok: false,
             error: message,
             attempts,
+            ...outbound,
+            ...subjectOf(event),
           };
           reports.push(report);
           opts.onReport?.(report);

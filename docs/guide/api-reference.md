@@ -23,6 +23,7 @@ Base URL is wherever you deployed the Worker.
 | `POST` | `/api/incidents/:id/ack` | Acknowledge an incident. | capability |
 | `GET` | `/api/maintenance` | Maintenance windows currently in effect. | public |
 | `GET` | `/api/deliveries` | Most recent alert delivery per notifier — did the last alert arrive? | public |
+| `GET` | `/api/deliveries/log` | The sent log, newest first: each alert a notifier sent or failed to send, where it went and the message as sent. Query: notifier, check_id, failed=true, limit (max 200), before=<id> (use `next` from the previous page). | public |
 | `GET` | `/api/config` | Export every check as JSON, safe to commit (secrets stay as references). | public |
 | `PUT` | `/api/config` | Import a check set, replacing matching ids. | write |
 | `GET` | `/api/agent.md` | This document. | public |

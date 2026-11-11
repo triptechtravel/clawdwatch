@@ -111,3 +111,60 @@ export function percentile(values: number[], p: number): number | null {
   const index = Math.min(sorted.length - 1, Math.floor(sorted.length * p));
   return sorted[index];
 }
+
+// ── Slack mrkdwn ────────────────────────────────────────────────────────
+
+export type MrkdwnPart = { text: string; style?: 'bold' | 'italic' | 'code' | 'link'; href?: string };
+
+/**
+ * Split Slack mrkdwn into styled runs, for showing a sent message roughly as
+ * Slack drew it. Covers what clawdwatch emits (*bold*, _italic_, `code`,
+ * <url|label>); anything else stays literal text. Rendering is by React text
+ * nodes, never HTML, so a message can't inject markup.
+ */
+export function parseMrkdwn(input: string): MrkdwnPart[] {
+  const parts: MrkdwnPart[] = [];
+  const pattern = /`([^`\n]+)`|\*([^*\n]+)\*|_([^_\n]+)_|<(https?:[^|>\s]+)(?:\|([^>]+))?>/g;
+  let last = 0;
+  for (const match of input.matchAll(pattern)) {
+    const at = match.index ?? 0;
+    if (at > last) parts.push({ text: input.slice(last, at) });
+    if (match[1] !== undefined) parts.push({ text: match[1], style: 'code' });
+    else if (match[2] !== undefined) parts.push({ text: match[2], style: 'bold' });
+    else if (match[3] !== undefined) parts.push({ text: match[3], style: 'italic' });
+    else parts.push({ text: match[5] ?? match[4], style: 'link', href: match[4] });
+    last = at + match[0].length;
+  }
+  if (last < input.length) parts.push({ text: input.slice(last) });
+  return parts;
+}
+
+/** A Block Kit message, as far as the sent log needs to read one. */
+export interface SlackAttachment {
+  color?: string;
+  blocks?: Array<{
+    type: string;
+    text?: { type: string; text: string };
+    elements?: Array<{ type: string; text?: string }>;
+  }>;
+}
+
+/** The Slack attachments in a logged payload, or null when it isn't one. */
+export function slackAttachments(payload: unknown): SlackAttachment[] | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const attachments = (payload as { attachments?: unknown }).attachments;
+  return Array.isArray(attachments) ? (attachments as SlackAttachment[]) : null;
+}
+
+/** One line saying what a logged message was about. */
+export function sentSummary(payload: unknown, fallback: string): string {
+  const slack = slackAttachments(payload);
+  const header = slack?.[0]?.blocks?.find((b) => b.type === 'header')?.text?.text;
+  if (header) return header;
+  if (payload && typeof payload === 'object') {
+    const event = payload as { kind?: string; check?: { name?: string } };
+    if (event.check?.name && event.kind) return `${event.kind} — ${event.check.name}`;
+    if (event.kind) return event.kind;
+  }
+  return fallback;
+}

@@ -8,6 +8,7 @@ import {
   getCheck,
   getState,
   insertDeliveryStatement,
+  listSent,
   insertResultStatement,
   latestDeliveries,
   listChecks,
@@ -383,6 +384,64 @@ describe('notifier deliveries', () => {
     expect(webhook.ok).toBe(false);
     expect(webhook.attempts).toBe(2);
     expect(webhook.error).toContain('502');
+  });
+
+  it('pages the sent log newest first, and filters it', async () => {
+    const at = new Date().toISOString();
+    for (const [notifier, ok, checkId] of [
+      ['slack', true, 'a'],
+      ['thinkbot', true, 'a'],
+      ['slack', false, 'b'],
+      ['slack', true, 'b'],
+    ] as const) {
+      await env.DB.batch([
+        insertDeliveryStatement(env.DB, {
+          notifier,
+          eventKind: 'opened',
+          ok,
+          error: ok ? null : 'Slack webhook returned 404',
+          attempts: 1,
+          deliveredAt: at,
+          destination: '#alerts',
+          payload: { text: `${notifier}-${checkId}` },
+          checkId,
+          incidentId: `inc-${checkId}`,
+        }),
+      ]);
+    }
+
+    const all = await listSent(env.DB);
+    expect(all.map((r) => (r.payload as { text: string }).text)).toEqual([
+      'slack-b',
+      'slack-b',
+      'thinkbot-a',
+      'slack-a',
+    ]);
+    expect(all[0]).toMatchObject({ destination: '#alerts', checkId: 'b', incidentId: 'inc-b' });
+
+    expect((await listSent(env.DB, { notifier: 'thinkbot' })).length).toBe(1);
+    expect((await listSent(env.DB, { checkId: 'a' })).length).toBe(2);
+    expect((await listSent(env.DB, { failed: true }))[0].error).toContain('404');
+
+    const page1 = await listSent(env.DB, { limit: 2 });
+    const page2 = await listSent(env.DB, { limit: 2, before: page1[1].id });
+    expect([...page1, ...page2].map((r) => r.id)).toEqual(all.map((r) => r.id));
+  });
+
+  it('caps an oversized payload rather than storing it whole', async () => {
+    await env.DB.batch([
+      insertDeliveryStatement(env.DB, {
+        notifier: 'x',
+        eventKind: 'opened',
+        ok: true,
+        error: null,
+        attempts: 1,
+        deliveredAt: new Date().toISOString(),
+        payload: { blob: 'x'.repeat(100_000) },
+      }),
+    ]);
+    const [row] = await listSent(env.DB);
+    expect(row.payload).toMatchObject({ truncated: true });
   });
 
   it('is empty before anything is delivered', async () => {

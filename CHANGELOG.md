@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- **The sent log.** Each delivery now keeps the message as sent, a
+  human-readable destination, and the check and incident it was about.
+  The dashboard has a **Sent** tab; `GET /api/deliveries/log` serves the rows.
+  Kept 30 days (`deliveryRetentionHours`), separately from result history.
+  Needs migration `0003_sent_log.sql`.
+- **`Notifier.describe(event, ctx)`**, optional: what `notify` sends and where.
+  `slack()`, `webhook()` and `rpc()` implement it and take a `destination`
+  label. Returning null means "nothing is sent for this event".
+- `redactUrl()`, exported.
+
+### Fixed
+
+- A webhook that failed put its resolved URL in the error, which is stored and
+  shown on the dashboard. The URL can be the credential; it is now redacted.
+- Slack's non-all-clear `summary`, which Slack never posts, was recorded as a
+  successful delivery and refreshed the notifier's "delivered" time. It is no
+  longer recorded.
+
 ## 0.2.0
 
 A rewrite. The public API has changed shape; there is no upgrade path from
