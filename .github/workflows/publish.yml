@@ -1,0 +1,84 @@
+name: Publish to npm
+
+# Runs when package.json changes on main, and publishes only when its version
+# isn't on npm yet: a commit that doesn't bump the version is a no-op, not a
+# failure.
+#
+# Auth: npm trusted publishing (OIDC), configured on npmjs.com for this repo
+# and this workflow file. There is no NPM_TOKEN.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm OIDC trusted publishing and provenance
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Is this version on npm yet?
+        id: version
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VER=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VER" version >/dev/null 2>&1; then
+            echo "$NAME@$VER is already published: skipping."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Publishing $NAME@$VER."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # OIDC trusted publishing requires npm >= 11.5.1.
+      - if: steps.version.outputs.publish == 'true'
+        run: npm install -g npm@latest
+
+      - if: steps.version.outputs.publish == 'true'
+        run: npm ci
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Lint
+        run: npm run lint
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Typecheck
+        run: npx tsc --noEmit
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Typecheck the reference worker
+        run: npx tsc -p examples/worker/tsconfig.json
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Unit tests
+        run: npm run test:unit
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Integration tests (real D1 in workerd)
+        run: npm run test:integration
+
+      - if: steps.version.outputs.publish == 'true'
+        name: Build
+        run: npm run build
+
+      # prepack rebuilds dist from the same sources before packing.
+      - if: steps.version.outputs.publish == 'true'
+        name: Publish
+        run: npm publish --access public --provenance

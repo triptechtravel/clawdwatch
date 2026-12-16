@@ -18,7 +18,7 @@ signed webhook, or an AI agent.
 
 ```bash
 npm create cloudflare@latest my-monitor -- \
-  --template clawdwatch/clawdwatch/examples/worker
+  --template triptechtravel/clawdwatch/examples/worker
 cd my-monitor
 
 wrangler d1 create clawdwatch          # paste the id into wrangler.jsonc
