@@ -1,38 +1,7 @@
 {
   "name": "clawdwatch",
   "version": "0.3.0",
-  "description": "Synthetic monitoring for Cloudflare Workers \u2014 deterministic detection, pluggable alerting, and an embedded dashboard",
-  "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    }
-  },
-  "files": [
-    "dist",
-    "migrations",
-    "README.md",
-    "SECURITY.md"
-  ],
-  "scripts": {
-    "build:dashboard": "vite build --config vite.dashboard.config.ts",
-    "build:inline": "tsx scripts/inline-assets.ts",
-    "build:server": "tsup",
-    "build": "npm run build:dashboard && npm run build:inline && npm run build:server",
-    "test": "npm run test:unit && npm run test:integration",
-    "test:watch": "vitest",
-    "lint": "oxlint src/",
-    "docs:dev": "vitepress dev docs",
-    "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs",
-    "prepublishOnly": "npm run build",
-    "prepare": "npm run build",
-    "test:unit": "vitest run",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
-  },
+  "description": "Synthetic monitoring for Cloudflare Workers — deterministic detection, pluggable alerting, and an embedded dashboard",
   "keywords": [
     "cloudflare",
     "workers",
@@ -45,13 +14,59 @@
     "hono",
     "status-page"
   ],
+  "homepage": "https://triptechtravel.github.io/clawdwatch/",
+  "bugs": {
+    "url": "https://github.com/triptechtravel/clawdwatch/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/triptechtravel/clawdwatch.git"
   },
   "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "migrations",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build:dashboard": "vite build --config vite.dashboard.config.ts",
+    "build:inline": "tsx scripts/inline-assets.ts",
+    "build:server": "tsup",
+    "build": "npm run build:dashboard && npm run build:inline && npm run build:server",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:watch": "vitest",
+    "lint": "oxlint src/",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "test:unit": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "prepack": "npm run build"
+  },
   "peerDependencies": {
-    "hono": ">=4.0.0"
+    "hono": "^4.0.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.18.8",
@@ -69,13 +84,5 @@
     "vite": "^6.1.0",
     "vitepress": "^1.6.4",
     "vitest": "^4.0.0"
-  },
-  "homepage": "https://triptechtravel.github.io/clawdwatch/",
-  "bugs": {
-    "url": "https://github.com/triptechtravel/clawdwatch/issues"
-  },
-  "engines": {
-    "node": ">=20"
-  },
-  "sideEffects": false
+  }
 }
