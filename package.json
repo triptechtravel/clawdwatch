@@ -1,5 +1,5 @@
 {
-  "name": "clawdwatch",
+  "name": "@triptech/clawdwatch",
   "version": "0.3.1",
   "description": "Synthetic monitoring for Cloudflare Workers — deterministic detection, pluggable alerting, and an embedded dashboard",
   "keywords": [

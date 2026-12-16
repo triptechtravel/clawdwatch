@@ -14,7 +14,7 @@
       "binding": "MONITORING_DB",
       "database_name": "clawdwatch",
       "database_id": "<from wrangler d1 create>",
-      "migrations_dir": "node_modules/clawdwatch/migrations"
+      "migrations_dir": "node_modules/@triptech/clawdwatch/migrations"
     }
   ],
 
@@ -35,7 +35,7 @@ wrangler d1 migrations apply clawdwatch --remote   # production
 ```
 
 Migrations ship inside the package, so `migrations_dir` points at
-`node_modules/clawdwatch/migrations`. The reference worker uses a relative path
+`node_modules/@triptech/clawdwatch/migrations`. The reference worker uses a relative path
 because it lives in this repository.
 
 ## Secrets

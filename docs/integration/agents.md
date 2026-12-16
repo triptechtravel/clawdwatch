@@ -15,7 +15,7 @@ prose — or deploy one rather than write one.
 ## Sending alerts
 
 ```ts
-import { webhook, hmac } from 'clawdwatch';
+import { webhook, hmac } from '@triptech/clawdwatch';
 
 notifiers: [
   slack({ webhook: '${SLACK_WEBHOOK_URL}' }),

@@ -6,7 +6,7 @@
  * wiring.
  */
 
-import { createMonitor, slack, webhook, hmac, serviceToken } from 'clawdwatch';
+import { createMonitor, slack, webhook, hmac, serviceToken } from '@triptech/clawdwatch';
 
 export interface Env {
   MONITORING_DB: D1Database;

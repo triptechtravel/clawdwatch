@@ -84,11 +84,11 @@ that blips once and recovers should not wake anyone.
 If you already have a Worker, mount clawdwatch inside it:
 
 ```bash
-npm install clawdwatch
+npm install @triptech/clawdwatch
 ```
 
 ```ts
-import { createMonitor, slack } from 'clawdwatch';
+import { createMonitor, slack } from '@triptech/clawdwatch';
 
 const monitor = createMonitor<Env>({
   d1: (env) => env.MONITORING_DB,
