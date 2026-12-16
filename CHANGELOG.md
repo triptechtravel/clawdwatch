@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+
+- The worker template (`npm create cloudflare -- --template
+  triptechtravel/clawdwatch/examples/worker`) pointed `migrations_dir` at
+  `../../migrations`, which exists only inside this repository. It now reads
+  the migrations shipped in the package, `node_modules/clawdwatch/migrations`.
+- First release published from CI with npm trusted publishing and provenance.
+
 ## 0.3.0
 
 ### Added

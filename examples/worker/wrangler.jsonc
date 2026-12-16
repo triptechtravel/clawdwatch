@@ -13,7 +13,9 @@
       "binding": "MONITORING_DB",
       "database_name": "clawdwatch",
       "database_id": "REPLACE_WITH_YOUR_DATABASE_ID",
-      "migrations_dir": "../../migrations"
+      // The migrations ship in the package. Apply them with:
+      // wrangler d1 migrations apply clawdwatch --remote
+      "migrations_dir": "node_modules/clawdwatch/migrations"
     }
   ],
 
