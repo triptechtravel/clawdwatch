@@ -22,7 +22,7 @@ standing credential.
 ## Slack
 
 ```ts
-import { slack } from 'clawdwatch';
+import { slack } from '@triptech/clawdwatch';
 
 notifiers: [slack({ webhook: '${SLACK_WEBHOOK_URL}' })]
 ```
@@ -48,7 +48,7 @@ POSTs the raw event as JSON. This is how you reach anything that is not Slack â€
 your own service, PagerDuty via a translator, or an AI agent.
 
 ```ts
-import { webhook, hmac } from 'clawdwatch';
+import { webhook, hmac } from '@triptech/clawdwatch';
 
 notifiers: [
   webhook({ url: '${INBOX_URL}', auth: hmac('${SIGNING_SECRET}') }),
@@ -62,7 +62,7 @@ payload cannot be replayed later. Use the exported verifier rather than
 reimplementing it:
 
 ```ts
-import { verifySignature, SIGNATURE_HEADER, TIMESTAMP_HEADER } from 'clawdwatch';
+import { verifySignature, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '@triptech/clawdwatch';
 
 const body = await request.text();
 const ok = await verifySignature({
@@ -81,7 +81,7 @@ Signatures older than five minutes are rejected.
 If the receiver is itself behind Access, send a service token instead:
 
 ```ts
-import { webhook, serviceToken, combineAuth, hmac } from 'clawdwatch';
+import { webhook, serviceToken, combineAuth, hmac } from '@triptech/clawdwatch';
 
 webhook({
   url: '${INBOX_URL}',
@@ -104,7 +104,7 @@ The receiver exposes an entrypoint:
 
 ```ts
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import type { AlertEvent } from 'clawdwatch';
+import type { AlertEvent } from '@triptech/clawdwatch';
 
 export class AlertInbox extends WorkerEntrypoint<Env> {
   async alert(event: AlertEvent) {
@@ -124,7 +124,7 @@ The sender binds it:
 ```
 
 ```ts
-import { rpc } from 'clawdwatch';
+import { rpc } from '@triptech/clawdwatch';
 
 notifiers: [rpc({ binding: (env) => env.AGENT })]
 ```
@@ -192,7 +192,7 @@ Access.
 ## Writing your own
 
 ```ts
-import type { Notifier } from 'clawdwatch';
+import type { Notifier } from '@triptech/clawdwatch';
 
 export function pagerduty(routingKey: string): Notifier<Env> {
   return {

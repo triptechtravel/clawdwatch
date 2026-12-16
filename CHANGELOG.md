@@ -2,12 +2,18 @@
 
 ## 0.3.1
 
+### Changed
+
+- **Renamed to `@triptech/clawdwatch`.** Install `@triptech/clawdwatch` and
+  import from it; the unscoped `clawdwatch` package is deprecated. The API is
+  unchanged.
+
 ### Fixed
 
 - The worker template (`npm create cloudflare -- --template
   triptechtravel/clawdwatch/examples/worker`) pointed `migrations_dir` at
   `../../migrations`, which exists only inside this repository. It now reads
-  the migrations shipped in the package, `node_modules/clawdwatch/migrations`.
+  the migrations shipped in the package, `node_modules/@triptech/clawdwatch/migrations`.
 - First release published from CI with npm trusted publishing and provenance.
 
 ## 0.3.0

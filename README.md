@@ -49,7 +49,7 @@ Open the Worker's URL for the dashboard.
 ## Using it as a library
 
 ```ts
-import { createMonitor, slack } from 'clawdwatch';
+import { createMonitor, slack } from '@triptech/clawdwatch';
 
 const monitor = createMonitor<Env>({
   d1: (env) => env.MONITORING_DB,
@@ -94,7 +94,7 @@ export class AlertInbox extends WorkerEntrypoint<Env> {
 ```
 
 ```ts
-import { rpc } from 'clawdwatch';
+import { rpc } from '@triptech/clawdwatch';
 notifiers: [rpc({ binding: (env) => env.AGENT })]
 ```
 

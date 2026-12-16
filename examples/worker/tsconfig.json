@@ -8,7 +8,7 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "paths": { "clawdwatch": ["../../src/index.ts"] }
+    "paths": { "@triptech/clawdwatch": ["../../src/index.ts"] }
   },
   "include": ["src/**/*.ts"]
 }
