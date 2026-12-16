@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- No code changes. The first release published from GitHub Actions with npm
+  trusted publishing, so it carries a provenance attestation.
+
 ## 0.3.1
 
 ### Changed
