@@ -66,7 +66,25 @@ examples/      deployable reference worker
 design/        UI prototype kept as the design reference
 ```
 
-## Releases
+## Releasing
 
-Version bumps and changelog entries are handled with changesets. Add one with
-`npx changeset` describing the change from a user's point of view.
+The package is published to npm as `clawdwatch` by
+`.github/workflows/publish.yml`.
+
+1. Bump `version` in `package.json` (and `examples/worker/package.json`'s
+   range, if it no longer matches) and add the version's entry to
+   `CHANGELOG.md`, written from a user's point of view.
+2. Merge to `main`. The workflow sees a version npm doesn't have yet, runs
+   lint, typecheck, the unit and integration suites and the build, and
+   publishes with provenance. A merge that doesn't bump the version publishes
+   nothing.
+
+Publishing uses npm trusted publishing (OIDC), so there is no npm token in the
+repository. The trusted publisher is configured on npmjs.com (package
+settings: GitHub Actions, `triptechtravel/clawdwatch`, workflow `publish.yml`);
+that can only be done once the package exists, so the first version was
+published by hand.
+
+Installing the package never builds it: `dist/` is built by `prepack`, which
+runs for `npm pack` and `npm publish`. In a checkout, run `npm run build`
+yourself before pointing a local consumer at it.
