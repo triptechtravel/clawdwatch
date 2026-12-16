@@ -10,7 +10,7 @@ You need a Cloudflare account on any plan that includes D1 and cron triggers.
 
 ```bash
 npm create cloudflare@latest my-monitor -- \
-  --template clawdwatch/clawdwatch/examples/worker
+  --template triptechtravel/clawdwatch/examples/worker
 cd my-monitor
 ```
 
